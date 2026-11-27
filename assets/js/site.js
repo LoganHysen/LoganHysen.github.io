@@ -49,53 +49,87 @@
     reveals.forEach((element) => observer.observe(element));
   }
 
-  const mapElement = document.querySelector("#research-map");
-  const projectData = document.querySelector("#project-data");
-  if (!mapElement || !projectData || typeof window.L === "undefined") return;
+  const story = document.querySelector(".project-story");
+  const mapFrame = story?.querySelector(".project-story-map");
+  const mapElement = story?.querySelector("#research-map");
+  if (!mapElement || !window.L) return;
 
-  let projects;
-  try {
-    projects = JSON.parse(projectData.textContent);
-  } catch (error) {
-    mapElement.textContent = "The research map could not be loaded.";
-    return;
-  }
-
-  const validProjects = projects.filter(
-    (project) => Array.isArray(project.coordinates) && project.coordinates.length === 2
-  );
-  if (!validProjects.length) return;
-
-  const map = window.L.map(mapElement, { scrollWheelZoom: false, worldCopyJump: true });
-  window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const steps = [...story.querySelectorAll(".project-step")];
+  const projectsHeading = document.querySelector(".projects-heading");
+  const compactLayout = window.matchMedia("(max-width: 700px)");
+  const map = window.L.map(mapElement, {
+    zoomControl: false,
+    attributionControl: false,
+    dragging: false,
+    scrollWheelZoom: false,
+    doubleClickZoom: false,
+    boxZoom: false,
+    touchZoom: false,
+    keyboard: false,
+    zoomSnap: 0.25
+  });
+  window.L.control.attribution({ prefix: false }).addTo(map);
+  window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
+    noWrap: true,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
   }).addTo(map);
 
-  const bounds = [];
-  validProjects.forEach((project) => {
-    const coordinates = project.coordinates.map(Number);
-    if (!coordinates.every(Number.isFinite)) return;
-    bounds.push(coordinates);
+  const marker = window.L.marker([0, 0], { keyboard: false, interactive: false, alt: "" });
+  const world = [[-60, -180], [80, 180]];
+  let activeStep;
+  let frameId;
 
-    const popup = document.createElement("div");
-    popup.className = "map-popup";
-    if (project.image) {
-      const image = document.createElement("img");
-      image.className = "map-popup-image";
-      image.src = project.image;
-      image.alt = project.image_alt || project.title || "Research project";
-      popup.append(image);
+  function updateMap(resized = false) {
+    const mapBox = mapFrame.getBoundingClientRect();
+    const readingLine = compactLayout.matches
+      ? mapBox.bottom + Math.max(0, window.innerHeight - mapBox.bottom) * 0.3
+      : mapBox.top + mapBox.height * 0.45;
+    const step = steps.findLast((card) => card.getBoundingClientRect().top <= readingLine) || steps[0];
+    if (step === activeStep && !resized) return;
+
+    activeStep = step;
+    if (resized) map.invalidateSize({ pan: false });
+    const coveredWidth = compactLayout.matches ? 0
+      : Math.max(0, step.getBoundingClientRect().right - mapBox.left);
+    const coordinates = JSON.parse(step.dataset.coordinates || "null");
+    const animate = !reduceMotion && !resized;
+
+    map.stop();
+    if (!coordinates || !coordinates.every(Number.isFinite)) {
+      marker.remove();
+      map.fitBounds(world, {
+        paddingTopLeft: [coveredWidth + 8, 8],
+        paddingBottomRight: [8, 20],
+        maxZoom: 2,
+        animate: false
+      });
+      return;
     }
-    const title = document.createElement("strong");
-    const location = document.createElement("div");
-    title.textContent = project.title || "Research project";
-    location.textContent = project.location || "";
-    popup.append(title, location);
 
-    window.L.marker(coordinates).addTo(map).bindPopup(popup);
-  });
+    const zoom = Number(step.dataset.zoom);
+    const center = map.unproject(map.project(coordinates, zoom).subtract([coveredWidth / 2, 0]), zoom);
+    marker.setLatLng(coordinates).addTo(map);
+    if (animate) map.flyTo(center, zoom, { duration: 0.85 });
+    else map.setView(center, zoom, { animate: false });
+  }
 
-  if (bounds.length === 1) map.setView(bounds[0], 5);
-  else map.fitBounds(bounds, { padding: [40, 40], maxZoom: 6 });
+  story.classList.add("has-story-map");
+  mapFrame.hidden = false;
+
+  function resizeMap() {
+    const headingHeight = projectsHeading.getBoundingClientRect().height;
+    story.style.setProperty("--projects-heading-height", `${headingHeight}px`);
+    updateMap(true);
+  }
+
+  resizeMap();
+  new ResizeObserver(resizeMap).observe(projectsHeading);
+
+  window.addEventListener("scroll", () => {
+    cancelAnimationFrame(frameId);
+    frameId = requestAnimationFrame(() => updateMap());
+  }, { passive: true });
+  window.addEventListener("resize", resizeMap);
+  story.addEventListener("load", () => updateMap(), true);
 })();

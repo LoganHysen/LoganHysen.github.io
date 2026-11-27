@@ -12,10 +12,8 @@ kept data-driven and dependency-light.
   the file automatically and applies the image with a readability overlay.
 - Add the current CV as `assets/docs/logan-hysen-cv.pdf`. The CV page detects it
   automatically and otherwise shows a contact fallback.
-- Add research projects to `_data/projects.yml`. Projects with `show_on_map: true`
-  appear on the map; projects with `show_on_map: false` appear in the "Projects
-  beyond the map" section. Edit `_pages/projects.html` for that page's layout and
-  introduction.
+- Add research projects to `_data/projects.yml` in the order they should appear
+  as visitors scroll. Edit `_pages/projects.html` for the layout and introduction.
 - Add talks, posters, or workshops to `_data/presentations.yml`. The homepage
   section and navigation link appear automatically when entries exist.
 - Edit `_pages/teaching.md` as the teaching portfolio develops. It is deliberately
@@ -28,6 +26,7 @@ kept data-driven and dependency-light.
   show_on_map: true
   location: East Lansing, Michigan, USA
   coordinates: [42.7018, -84.4822]
+  zoom: 7
   status: Ongoing
   summary: A short description of the research question and approach.
   image: /assets/img/projects/example-project.jpg
@@ -45,9 +44,11 @@ kept data-driven and dependency-light.
 ```
 
 Use `publication_url` for one publication or `publication_urls` for multiple
-publication links. A project with `show_on_map: true` must provide `location` and
-`coordinates`. For work without one geographic location, use `show_on_map: false`
-and omit those two fields.
+publication links. For a local map view, set `show_on_map: true` and provide
+`location` and `coordinates`. Set `zoom` to customize the scale (the default
+is 6). For global projects, use `show_on_map: false` and omit `coordinates` to
+show the full world without a pin. Set `location: Global` to label the scope on
+the card.
 
 ## Research-interest data example
 

@@ -6,25 +6,24 @@ body_class: projects
 map: true
 ---
 
-{% assign mapped_projects = site.data.projects | where: "show_on_map", true %}
-{% assign unmapped_projects = site.data.projects | where: "show_on_map", false %}
-{% assign mapped_project_count = mapped_projects | size %}
 <section id="map" class="section map-section projects-section" aria-labelledby="map-title">
-  <div class="page-shell map-heading">
-    <div class="reveal">
-      <h1 id="map-title">Research projects</h1>
-      <p>My research projects span various locations and themes; explore the map and project summaries to learn more. I am working on 
-        adding all my current and past projects to the map, so check back soon for updates!</p>
-    </div>
+  <div class="projects-heading">
+    {% include page-title.html heading_id="map-title" %}
   </div>
 
-  <div class="page-shell map-content reveal">
-    {% if mapped_project_count > 0 %}
-      <div id="research-map" class="research-map" role="region" aria-label="Map of research project locations"></div>
-      <div class="project-list" aria-label="Research projects">
-        {% for project in mapped_projects %}
-          {% include project-card.html project=project %}
+  <div class="page-shell projects-body">
+    {% if site.data.projects and site.data.projects != empty %}
+      <div class="project-story">
+        <div class="project-story-map" hidden>
+          <div id="research-map" role="region" aria-label="Map of research project locations"></div>
+        </div>
+        <div class="project-list">
+        {% for project in site.data.projects %}
+          <div class="project-step"{% if project.show_on_map and project.coordinates.size == 2 %} data-coordinates="{{ project.coordinates | jsonify | escape }}" data-zoom="{{ project.zoom | default: 6 | escape }}"{% endif %}>
+            {% include project-card.html project=project %}
+          </div>
         {% endfor %}
+        </div>
       </div>
     {% else %}
       <div class="map-placeholder">
@@ -46,17 +45,4 @@ map: true
     {% endif %}
   </div>
 
-  {% if unmapped_projects and unmapped_projects != empty %}
-    <div class="page-shell beyond-map reveal" aria-labelledby="beyond-map-title">
-      <div class="beyond-map-heading">
-        <p class="eyebrow">Research without a single location</p>
-        <h2 id="beyond-map-title">Projects beyond the map</h2>
-      </div>
-      <div class="project-list" aria-label="Projects without a geographic location">
-        {% for project in unmapped_projects %}
-          {% include project-card.html project=project %}
-        {% endfor %}
-      </div>
-    </div>
-  {% endif %}
 </section>

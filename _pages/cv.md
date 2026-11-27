@@ -6,9 +6,9 @@ body_class: cv
 ---
 
 {% assign cv_file = site.static_files | where: "path", "/assets/docs/logan-hysen-cv.pdf" | first %}
+{% include page-title.html %}
 <section class="document-section">
   <div class="page-shell narrow-shell">
-    <h1 class="document-title">Curriculum vitae</h1>
     {% if cv_file %}
       <div class="document-actions reveal">
         <a class="button button-primary" href="{{ '/assets/docs/logan-hysen-cv.pdf' | relative_url }}" target="_blank" rel="noopener">Open PDF</a>
